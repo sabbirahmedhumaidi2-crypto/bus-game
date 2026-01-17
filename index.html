@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Real Bus Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{margin:0;overflow:hidden;background:black;font-family:Arial}
+#ui{
+ position:fixed;top:10px;left:10px;
+ background:rgba(0,0,0,.6);color:white;
+ padding:10px;border-radius:10px;font-size:14px
+}
+button{width:100%;margin-top:4px}
+#touch{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);
+ display:flex;gap:10px
+}
+.touchBtn{
+ width:60px;height:60px;border-radius:50%;
+ background:rgba(255,255,255,.2);
+ color:white;font-size:24px;border:none
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+💰 Money: <span id="money">3000</span>৳<br>
+👥 Passenger: <span id="pass">0</span><br>
+🌍 Country: <span id="country">Bangladesh</span><br>
+🛂 Passport: <span id="passport">NO</span><br>
+😴 Energy: <span id="energy">100</span>%<br>
+<button onclick="takePassenger()">Take Passenger</button>
+<button onclick="rest()">Rest</button>
+<button onclick="buyPassport()">Buy Passport (1000৳)</button>
+<button onclick="border()">Cross Border</button>
+</div>
+
+<div id="touch">
+<button class="touchBtn" ontouchstart="move=true">▲</button>
+<button class="touchBtn" ontouchstart="left=true">◀</button>
+<button class="touchBtn" ontouchstart="right=true">▶</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+
+<script>
+let money=3000,passenger=0,energy=100;
+let passport=false,country="Bangladesh";
+let move=false,left=false,right=false;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,1000);
+camera.position.set(0,4,6);
+
+const renderer=new THREE.WebGLRenderer();
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const light=new THREE.DirectionalLight(0xffffff,1);
+light.position.set(10,20,10);
+scene.add(light);
+
+// Road
+const road=new THREE.Mesh(
+ new THREE.BoxGeometry(10,.1,500),
+ new THREE.MeshLambertMaterial({color:0x444})
+);
+scene.add(road);
+
+// Bus
+const bus=new THREE.Mesh(
+ new THREE.BoxGeometry(1.5,1.5,3),
+ new THREE.MeshLambertMaterial({color:0xff0000})
+);
+bus.position.y=.8;
+scene.add(bus);
+
+function updateUI(){
+ moneyEl.innerText=money;
+ passEl.innerText=passenger;
+ countryEl.innerText=country;
+ passportEl.innerText=passport?"YES":"NO";
+ energyEl.innerText=energy;
+}
+
+const moneyEl=document.getElementById("money");
+const passEl=document.getElementById("pass");
+const countryEl=document.getElementById("country");
+const passportEl=document.getElementById("passport");
+const energyEl=document.getElementById("energy");
+
+// Passenger
+function takePassenger(){
+ passenger++;
+ money+=200;
+ updateUI();
+}
+
+// Rest System
+function rest(){
+ energy=100;
+ alert("😴 Driver rested");
+ updateUI();
+}
+
+// Passport
+function buyPassport(){
+ if(money>=1000){
+  money-=1000;
+  passport=true;
+ }else alert("Not enough money");
+ updateUI();
+}
+
+// Border
+function border(){
+ if(!passport){
+  alert("🛂 Passport required");
+  return;
+ }
+ country=country==="Bangladesh"?"India":"Bangladesh";
+ alert("🌍 Entered "+country);
+ updateUI();
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ if(move && energy>0){
+  bus.position.z-=.15;
+  energy-=.05;
+ }
+ if(left) bus.rotation.y+=.04;
+ if(right) bus.rotation.y-=.04;
+
+ camera.lookAt(bus.position);
+ renderer.render(scene,camera);
+}
+animate();
+
+// Touch release
+window.ontouchend=()=>{
+ move=false;left=false;right=false;
+};
+
+window.onresize=()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+};
+</script>
+
+</body>
+</html>
